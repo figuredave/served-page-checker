@@ -52,14 +52,15 @@ class Served(HTMLParser):
         self.text = []
 
     def handle_starttag(self, tag, attrs):
-        a = dict(attrs)
+        attributes = dict(attrs)
         if tag == "title":
             self._in_title = True
-        elif tag == "meta" and (a.get("name") or "").lower() == "description":
-            self.meta_desc = a.get("content") or ""
+        elif tag == "meta" and \
+                (attributes.get("name") or "").lower() == "description":
+            self.meta_desc = attributes.get("content") or ""
         elif tag == "img":
             self.images += 1
-            if (a.get("alt") or "").strip():
+            if (attributes.get("alt") or "").strip():
                 self.images_alt += 1
 
     def handle_endtag(self, tag):
@@ -76,6 +77,15 @@ DRAFT_MARKS = ("coming soon", "under construction", "draft version",
                "unpublished", "lorem ipsum")
 
 
+def not_run(reason):
+    """The NOT-RUN report: header, the reason, the RESULT line.
+    Returns the NOT-RUN exit code."""
+    print("SERVED-PAGE CHECKER - the copy the public gets")
+    print("NOT-RUN: %s" % reason)
+    print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
+    return 2
+
+
 def main(argv):
     args = list(argv[1:])
     expect_path = None
@@ -90,15 +100,9 @@ def main(argv):
     try:
         raw = open(args[0], encoding="utf-8", errors="replace").read()
     except Exception as exc:
-        print("SERVED-PAGE CHECKER - the copy the public gets")
-        print("NOT-RUN: could not read the served copy (%s)" % exc)
-        print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
-        return 2
+        return not_run("could not read the served copy (%s)" % exc)
     if "<html" not in raw.lower() and "<body" not in raw.lower():
-        print("SERVED-PAGE CHECKER - the copy the public gets")
-        print("NOT-RUN: the file holds no HTML - it is not a served page")
-        print("RESULT: NOT-RUN - a checker measuring nothing proves nothing")
-        return 2
+        return not_run("the file holds no HTML - it is not a served page")
     page = Served()
     page.feed(raw)
     words = " ".join(" ".join(page.text).split())
@@ -126,7 +130,8 @@ def main(argv):
         row("PICTURES", False, "no images in the served copy")
     row("WORDS", len(words.split()) >= 30,
         "%d words of real text served" % len(words.split()))
-    leaks = [m for m in DRAFT_MARKS if m in words.lower()]
+    words_lower = words.lower()
+    leaks = [mark for mark in DRAFT_MARKS if mark in words_lower]
     row("NO DRAFT", not leaks,
         "no draft markers in the served copy" if not leaks
         else "draft marker served to the public: %r" % leaks[0])
@@ -138,9 +143,9 @@ def main(argv):
                   % ("DRIFT", "FAIL", exc))
             gaps += 1
         else:
-            missing = [ln.strip() for ln in expected.splitlines()
-                       if ln.strip() and ln.strip().lower()
-                       not in words.lower()]
+            missing = [line.strip() for line in expected.splitlines()
+                       if line.strip()
+                       and line.strip().lower() not in words_lower]
             row("DRIFT", not missing,
                 "every expected line is in the served copy" if not missing
                 else "%d expected line(s) missing from the served copy, "
