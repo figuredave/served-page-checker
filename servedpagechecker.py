@@ -86,17 +86,26 @@ def not_run(reason):
     return 2
 
 
+USAGE = ("usage: servedpagechecker.py SERVED.html "
+         "[--expect EXPECTED.txt]")
+
+
+def usage():
+    print(USAGE)
+    return 2
+
+
 def main(argv):
     args = list(argv[1:])
     expect_path = None
     if "--expect" in args:
         i = args.index("--expect")
+        if i + 1 >= len(args):
+            return usage()
         expect_path = args[i + 1]
         del args[i:i + 2]
     if len(args) != 1:
-        print("usage: servedpagechecker.py SERVED.html "
-              "[--expect EXPECTED.txt]")
-        return 2
+        return usage()
     try:
         raw = open(args[0], encoding="utf-8", errors="replace").read()
     except Exception as exc:
