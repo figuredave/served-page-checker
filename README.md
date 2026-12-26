@@ -1,5 +1,7 @@
 # SERVED-PAGE CHECKER — read the page the public actually gets
 
+*Technical name: Synthetic monitoring (outside-in rendered-page verification).*
+
 ![Served-Page Checker](served-page-checker.png)
 
 
